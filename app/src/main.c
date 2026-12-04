@@ -4,6 +4,7 @@
 #include <zephyr/net/icmp.h>
 #include <string.h>
 #include <zephyr/drivers/sensor.h>
+#include <zephyr/sys/reboot.h>
 
 #include <conn_mgr.h>
 
@@ -89,7 +90,8 @@ int main(void) {
     }
 
     if (!conn_mgr_is_connected()) {
-        LOG_ERR("Could not connect to WiFi network after %d attempts, aborting tests.", max_retries);
+        LOG_ERR("Could not connect to WiFi network after %d attempts, aborting tests and rebooting.", max_retries);
+        sys_reboot(SYS_REBOOT_COLD);
         return -1;
     }
 
@@ -106,7 +108,8 @@ int main(void) {
         attempt++;
     }
     if (!dns_query_ok) {
-        LOG_ERR("Could not resolve IP for %s after %d attempts, aborting tests.", CONFIG_SMTP_SERVER, max_retries);
+        LOG_ERR("Could not resolve IP for %s after %d attempts, aborting tests and rebooting.", CONFIG_SMTP_SERVER, max_retries);
+        sys_reboot(SYS_REBOOT_COLD);
         return -1;
     }
 
@@ -141,7 +144,8 @@ int main(void) {
     }
 
     if (!inet_ok) {
-        LOG_ERR("Could not ping host after %d attempts, aborting tests.", max_retries);
+        LOG_ERR("Could not ping host after %d attempts, aborting tests and rebooting.", max_retries);
+        sys_reboot(SYS_REBOOT_COLD);
         return -1;
     }
 
@@ -158,7 +162,8 @@ int main(void) {
         attempt++;
     }
         if (!dns_query_ok) {
-        LOG_ERR("Could not resolve IP for %s after %d attempts, aborting tests.", CONFIG_SNTP_SERVER, max_retries);
+        LOG_ERR("Could not resolve IP for %s after %d attempts, aborting tests and rebooting.", CONFIG_SNTP_SERVER, max_retries);
+        sys_reboot(SYS_REBOOT_COLD);
         return -1;
     }
 
@@ -194,8 +199,9 @@ int main(void) {
     }
 
     if (!synced) {
-        LOG_ERR("SNTP synchronization failed after %d attempts",
+        LOG_ERR("SNTP synchronization failed after %d attempts, rebooting",
                 SNTP_QUERY_MAX_RETRIES);
+        sys_reboot(SYS_REBOOT_COLD);
         return -1;
     }
 
@@ -209,21 +215,23 @@ int main(void) {
 
     int ret = hon_tls_init();
     if (ret < 0) {
-        LOG_ERR("Failed to start TLS");
+        LOG_ERR("Failed to start TLS, rebooting");
+        sys_reboot(SYS_REBOOT_COLD);
         return 1;
     } else 
         LOG_INF("TLS Started");
 
     ret = smtp_client_hello_auth();
     if (ret < 0) {
-        LOG_ERR("SMTP hello and auth failed");
+        LOG_ERR("SMTP hello and auth failed, rebooting");
+        sys_reboot(SYS_REBOOT_COLD);
         return 1;
     }
 
     LOG_INF("SMTP tests OK");
     
     if (!device_is_ready(dev_tandh)) {
-        LOG_ERR("Ah breh ts dont work");
+        LOG_ERR("Uh oh sensor no worky :(");
         return 1;
     } else {
         LOG_INF("Found temperature and humidity sensor!");
