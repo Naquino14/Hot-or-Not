@@ -57,7 +57,6 @@ void query_cb(char* resolved_ip) {
         LOG_WRN("Ignoring duplicate DNS response.");
 }
 
-/// TODO: Turn this into a thread
 #define SNTP_RESYNC_PERIOD K_HOURS(24)
 static struct k_work_delayable sntp_resync_dwork;
 static void sntp_resync_handler(struct k_work* work) {
@@ -207,7 +206,7 @@ int main(void) {
 
     // reschedule the SNTP resync work every 24 hr
     k_work_init_delayable(&sntp_resync_dwork, sntp_resync_handler);
-    k_work_reschedule(&sntp_resync_dwork, K_HOURS(24));
+    k_work_reschedule(&sntp_resync_dwork, SNTP_RESYNC_PERIOD);
 
     LOG_INF("Network tests OK, starting SMTP test");
 
