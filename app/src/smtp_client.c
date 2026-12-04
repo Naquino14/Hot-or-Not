@@ -47,6 +47,7 @@ static int smtp_read_resp(int sock, int expect_code, int* actual_code) {
 
     for (;;) {
         ssize_t len = 0;
+        bool line_complete = false;
 
         while (len < sizeof(line) - 1) {
             char byte;
@@ -60,9 +61,14 @@ static int smtp_read_resp(int sock, int expect_code, int* actual_code) {
 
             line[len++] = byte;
 
-            if (byte == '\n')
+            if (byte == '\n') {
+                line_complete = true;
                 break;
+            }
         }
+
+        if (!line_complete)
+            return -EMSGSIZE;
 
         // check return code
         if (len < 4 || 
