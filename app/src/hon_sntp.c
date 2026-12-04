@@ -11,7 +11,7 @@
 
 LOG_MODULE_REGISTER(timesync);
 
-static K_SEM_DEFINE(sntp_async_rxed_sem, 0, 1);
+static K_MUTEX_DEFINE(sntp_state_lock);
 static void sntp_service_handler(struct net_socket_service_event *evt);
 NET_SOCKET_SERVICE_SYNC_DEFINE_STATIC(service_sntp_async, sntp_service_handler, 1);
 
@@ -22,6 +22,7 @@ NET_SOCKET_SERVICE_SYNC_DEFINE_STATIC(service_sntp_async, sntp_service_handler, 
 static struct net_sockaddr_in sntp_server_addr;
 static struct sntp_ctx snmp_ctx;
 static bool sntp_done;
+static bool sntp_request_active;
 
 void hon_sntp_set_server_ipaddr(const char *ipaddr) {
     int ret = net_addr_pton(AF_INET, ipaddr, &sntp_server_addr.sin_addr);
@@ -51,17 +52,20 @@ static long frac_to_adj_nsec(uint32_t fraction, uint32_t delay_us) {
 }
 
 static void sntp_service_handler(struct net_socket_service_event *evt) {
-    if (sntp_done)
+    k_mutex_lock(&sntp_state_lock, K_FOREVER);
+    if (!sntp_request_active) {
+        k_mutex_unlock(&sntp_state_lock);
         return;
-
-    sntp_done = false;
+    }
     
     struct sntp_time new_time;
     int ret = sntp_read_async(evt, &new_time);
     if (ret < 0) {
         LOG_ERR("Cannot read SNTP response: %d", ret);
         sntp_close_async(&service_sntp_async);
-        k_sem_give(&sntp_async_rxed_sem);
+        sntp_request_active = false;
+        sntp_done = false;
+        k_mutex_unlock(&sntp_state_lock);
         return;
     }
 
@@ -72,36 +76,57 @@ static void sntp_service_handler(struct net_socket_service_event *evt) {
     if (sys_clock_settime(CLOCK_REALTIME, &ts) < 0) {
         LOG_ERR("Invalid time response from SNTP server");
         sntp_close_async(&service_sntp_async);
-        k_sem_give(&sntp_async_rxed_sem);
+        sntp_request_active = false;
+        sntp_done = false;
+        k_mutex_unlock(&sntp_state_lock);
         return;
     }
     
     LOG_INF("RTC TIME UPDATE: %lld.%.9ld", (long long)ts.tv_sec, ts.tv_nsec);
 
     sntp_close_async(&service_sntp_async);
-    k_sem_give(&sntp_async_rxed_sem);
     sntp_done = true;
+    sntp_request_active = false;
+    k_mutex_unlock(&sntp_state_lock);
 }
 
 int hon_sntp_get_time() {
+    k_mutex_lock(&sntp_state_lock, K_FOREVER);
+    if (sntp_request_active) {
+        k_mutex_unlock(&sntp_state_lock);
+        return -EBUSY;
+    }
+
+    sntp_request_active = true;
     sntp_done = false;
 
     int ret = sntp_init_async(&snmp_ctx, (const struct net_sockaddr*)&sntp_server_addr, sizeof(sntp_server_addr), &service_sntp_async);
     if (ret < 0) {
         LOG_ERR("Failed to init async SNTP ctx: %d", ret);
+        sntp_request_active = false;
+        k_mutex_unlock(&sntp_state_lock);
         return ret;
     }
 
     ret = sntp_send_async(&snmp_ctx);
-    if (ret < 0)
+    if (ret < 0) {
         LOG_ERR("Failed to perform async SNTP query: %d", ret);
+        sntp_close_async(&service_sntp_async);
+        sntp_request_active = false;
+    }
 
+    k_mutex_unlock(&sntp_state_lock);
     return ret;
 }
 
 void hon_sntp_cancel() {
-    sntp_close_async(&service_sntp_async);
-    k_sem_give(&sntp_async_rxed_sem);
+    k_mutex_lock(&sntp_state_lock, K_FOREVER);
+    if (sntp_request_active) {
+        sntp_request_active = false;
+        sntp_done = false;
+        sntp_close_async(&service_sntp_async);
+    }
+    k_mutex_unlock(&sntp_state_lock);
 }
 
 static int cmd_resync(const struct shell *shell, size_t argc, char **argv)
@@ -120,7 +145,10 @@ static int cmd_resync(const struct shell *shell, size_t argc, char **argv)
 }
 
 bool hon_sntp_ok() {
-    return sntp_done;
+    k_mutex_lock(&sntp_state_lock, K_FOREVER);
+    bool done = sntp_done;
+    k_mutex_unlock(&sntp_state_lock);
+    return done;
 }
 
 SHELL_CMD_REGISTER(resync, NULL, "Request an SNTP resynchronization", cmd_resync);
