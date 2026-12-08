@@ -32,6 +32,23 @@ config SNTP_SERVER
     help
         Sets the SNTP server IP address
 
+config HON_TEMPERATURE_THRESHOLD
+    string "Minimum temperature to trigger an alert"
+    help
+        Set a minimum temperature to trigger a temperature alert. Must be in the format "x.xf" example: the default is 79.0f
+    default "79.0f"
+
+config HON_RELATIVE_HUMIDITY_THRESHOLD
+    string "Minimum relative humidity to trigger an alert"
+    help
+        Set a minimum relative humidity percentage to trigger a humidity alert. Must be in the format "x.xf" example: the default is "50.0f"
+    default "50.0f"
+
+config HON_ALERT_COOLDOWN
+    string "Email alert cooldown in minutes"
+    help
+        Sets the amount of time in minutes 
+
 rsource "smtp.Kconfig"
 
 menu "Zephyr Kernel"
