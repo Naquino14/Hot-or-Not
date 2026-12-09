@@ -3,9 +3,10 @@ BAUDRATE := 115200
 
 export BOARD := esp32_devkitc/esp32/procpu
 export DTC_OVERLAY_FILE := $(CWD)/app/boards/esp32_devkitc.overlay
-export CONFIGS := $(CWD)/app/secrets.conf \
-				$(CWD)/app/smtp.secrets.conf \
-				$(CWD)/app/overlay-tls.conf
+export CONFIGS := $(CWD)/app/secrets.conf\
+				$(CWD)/app/smtp.secrets.conf\
+				$(CWD)/app/overlay-tls.conf\
+				$(CWD)/app/hon.conf
 
 target:
 	west build -b $(BOARD) -s app -p auto -- -DEXTRA_CONF_FILE="$(foreach exconf,$(CONFIGS),;$(exconf))"

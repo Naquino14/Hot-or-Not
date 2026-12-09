@@ -236,6 +236,9 @@ int main(void) {
         LOG_INF("Found temperature and humidity sensor!");
     }
 
+    double temp_thresh = strtod(CONFIG_HON_TEMPERATURE_THRESHOLD, NULL);
+    double humid_thresh = strtod(CONFIG_HON_RELATIVE_HUMIDITY_THRESHOLD, NULL);
+
     for (;;) {
         double temp = -1;
         double humid = -1;
@@ -285,6 +288,43 @@ int main(void) {
         double temp_f = temp * 9 / 5 + 32;
 
         LOG_INF("Temperature: %.1f C (%.1f F), Humidity: %.1f %%", temp, temp_f, humid);
+
+        bool temp_alarm = temp_f > temp_thresh;
+        bool humid_alarm = humid > humid_thresh;
+
+        if (temp_alarm || humid_alarm) {
+            // prepare email
+            LOG_WRN("ALARM! Temp alarm: %s | Humid alarm: %s", temp_alarm ? "true" : "false", humid_alarm ? "true" : "false");
+
+            smtp_mail_t mail;
+            mail.to = CONFIG_HON_ALERT_MAILTO;
+            mail.subject = CONFIG_HON_ALERT_MAIL_SUBJECT;
+
+            const char* body_format = "Hot Or Not Node %s detected a high %s at \"%s\"\r\nTemperature: %.1f C (%.1f F) | Humidity: %.1f %%\r\n";
+            static char mail_body[256];
+            int ret = snprintf(mail_body, sizeof(mail_body), body_format,
+                CONFIG_HON_ALERT_NODENAME, 
+                temp_alarm ? (humid_alarm ? "temperature and humidity" : "temperature") : "humidity", 
+                CONFIG_HON_ALERT_LOCATION,
+                temp, temp_f, humid);
+
+            if (ret < 0) {
+                LOG_ERR("MAIL BODY TOO LARGE: %d errno %d. FIX THIS BY INCREASING mail_body OR SHORTENING SOMETHING ELSE!!! NEED TO SHUTDOWN!!!", ret, errno);
+                return -1;
+            }
+
+            mail.body = mail_body;
+
+            ret = smtp_client_send(&mail);
+            ret = 0;
+            if (ret < 0) {
+                LOG_ERR("Failed to send mail: %d. Start panicking!", ret);
+                return -1;
+            }
+
+            // take a chill pill
+            k_sleep(K_MINUTES(CONFIG_HON_ALERT_COOLDOWN));
+        }
     }
 
     return 0;

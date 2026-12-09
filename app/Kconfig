@@ -33,21 +33,41 @@ config SNTP_SERVER
         Sets the SNTP server IP address
 
 config HON_TEMPERATURE_THRESHOLD
-    string "Minimum temperature to trigger an alert"
+    string "Minimum temperature (F) to trigger an alert"
     help
-        Set a minimum temperature to trigger a temperature alert. Must be in the format "x.xf" example: the default is 79.0f
+        Set a minimum temperature in Fahrenheit to trigger a temperature alert. Must be in the format "x.x" example: the default is 79.0
     default "79.0f"
 
 config HON_RELATIVE_HUMIDITY_THRESHOLD
     string "Minimum relative humidity to trigger an alert"
     help
-        Set a minimum relative humidity percentage to trigger a humidity alert. Must be in the format "x.xf" example: the default is "50.0f"
+        Set a minimum relative humidity percentage to trigger a humidity alert. Must be in the format "x.x" example: the default is "50.0"
     default "50.0f"
 
 config HON_ALERT_COOLDOWN
-    string "Email alert cooldown in minutes"
+    int "Email alert cooldown in minutes"
     help
         Sets the amount of time in minutes 
+
+config HON_ALERT_MAILTO
+    string "The Email address to email alerts to"
+    help
+        Sets the alert email recepient
+
+config HON_ALERT_MAIL_SUBJECT
+    string "The Subject of the alert email"
+    help
+        Sets the alert email Subject
+
+config HON_ALERT_NODENAME
+    string "The sensor node name"
+    help
+        Sets the sensor node's name
+
+config HON_ALERT_LOCATION
+    string "The sensor's location"
+    help
+        Sets the sensor node's current location
 
 rsource "smtp.Kconfig"
 
