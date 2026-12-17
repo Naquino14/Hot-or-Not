@@ -12,8 +12,8 @@ Once the build is finished, run `make flash` to flsah the code and `make mon` to
 
 # Configuration instructions
 If configuring for the first time, run the following from the git folder:
-- `cp app/secrets.template.conf app/secrets.template`
-- `cp app/smtp.secrets.template.conf smtp.secrets.conf`
+- `cp app/secrets.template.conf app/secrets.conf`
+- `cp app/smtp.secrets.template.conf app/smtp.secrets.conf`
 
 Then set all the variables as needed in `app/smtp.secrets.conf` (SMTP and other settings), `app/secrets.conf` (Connection Manager Settings), `app/hon.conf` (Hot-Or-Not Settings).
 
