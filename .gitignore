@@ -61,6 +61,6 @@ deps/
 .vscode/*
 
 # secrets
-app/secrets.conf
-app/smtp.secrets.conf
+app/secrets.conf*
+app/smtp.secrets.conf*
 app/src/tls/*.pem
