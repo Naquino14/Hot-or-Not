@@ -41,7 +41,7 @@ void ping_cb(int code) {
 #define SNTP_QUERY_TIMEOUT_MS 6000
 #define SNTP_QUERY_MAX_RETRIES 3
 
-#define WIFI_CONNECT_TIMEOUT_MS 10000
+#define WIFI_CONNECT_TIMEOUT_MS 24000
 #define WIFI_CONNECT_MAX_RETRIES 3
 
 static bool dns_query_ok = false;
