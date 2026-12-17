@@ -90,6 +90,7 @@ int main(void) {
 
     if (!conn_mgr_is_connected()) {
         LOG_ERR("Could not connect to WiFi network after %d attempts, aborting tests and rebooting.", max_retries);
+        k_msleep(1000);
         sys_reboot(SYS_REBOOT_COLD);
         return -1;
     }
@@ -108,6 +109,7 @@ int main(void) {
     }
     if (!dns_query_ok) {
         LOG_ERR("Could not resolve IP for %s after %d attempts, aborting tests and rebooting.", CONFIG_SMTP_SERVER, max_retries);
+        k_msleep(1000);
         sys_reboot(SYS_REBOOT_COLD);
         return -1;
     }
@@ -144,6 +146,7 @@ int main(void) {
 
     if (!inet_ok) {
         LOG_ERR("Could not ping host after %d attempts, aborting tests and rebooting.", max_retries);
+        k_msleep(1000);
         sys_reboot(SYS_REBOOT_COLD);
         return -1;
     }
@@ -162,6 +165,7 @@ int main(void) {
     }
         if (!dns_query_ok) {
         LOG_ERR("Could not resolve IP for %s after %d attempts, aborting tests and rebooting.", CONFIG_SNTP_SERVER, max_retries);
+        k_msleep(1000);
         sys_reboot(SYS_REBOOT_COLD);
         return -1;
     }
@@ -200,6 +204,7 @@ int main(void) {
     if (!synced) {
         LOG_ERR("SNTP synchronization failed after %d attempts, rebooting",
                 SNTP_QUERY_MAX_RETRIES);
+        k_msleep(1000);
         sys_reboot(SYS_REBOOT_COLD);
         return -1;
     }
@@ -215,6 +220,7 @@ int main(void) {
     int ret = hon_tls_init();
     if (ret < 0) {
         LOG_ERR("Failed to start TLS, rebooting");
+        k_msleep(1000);
         sys_reboot(SYS_REBOOT_COLD);
         return 1;
     } else 
@@ -223,6 +229,7 @@ int main(void) {
     ret = smtp_client_hello_auth();
     if (ret < 0) {
         LOG_ERR("SMTP hello and auth failed, rebooting");
+        k_msleep(1000);
         sys_reboot(SYS_REBOOT_COLD);
         return 1;
     }
